@@ -44,4 +44,5 @@ jobs:
         run: |
           xcodebuild -project iosApp/TriPhotos.xcodeproj -scheme TriPhotos \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -configuration Debug CODE_SIGNING_ALLOWED=NO build
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build \
+            ARCHS=arm64  # the Kotlin framework has no Intel simulator slice
