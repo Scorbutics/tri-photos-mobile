@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shared:
+    name: Shared logic (JVM, parity with Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :shared:jvmTest
+
+  ios:
+    name: iOS app (simulator build, unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Toolchain
+        run: xcodebuild -version && sw_vers
+      - name: Shared tests on the iOS simulator, then the framework
+        run: ./gradlew :shared:iosSimulatorArm64Test :shared:assembleSharedReleaseXCFramework
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd iosApp && xcodegen generate
+      - name: Build the app
+        run: |
+          xcodebuild -project iosApp/TriPhotos.xcodeproj -scheme TriPhotos \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build
